@@ -39,8 +39,8 @@
     </div>
 
     <form id="formEntrar" class="cartao" novalidate>
-      <label for="e-email">E-mail
-        <input type="email" id="e-email" autocomplete="email" inputmode="email" required>
+      <label for="e-email">Usuário ou e-mail
+        <input type="text" id="e-email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ex.: maria.silva" required>
       </label>
       <label for="e-senha">Senha
         <input type="password" id="e-senha" autocomplete="current-password" required>
@@ -54,8 +54,8 @@
       <label for="c-nome">Como você quer ser chamada?
         <input type="text" id="c-nome" autocomplete="given-name" placeholder="Ex.: Maria" required>
       </label>
-      <label for="c-email">E-mail
-        <input type="email" id="c-email" autocomplete="email" inputmode="email" required>
+      <label for="c-email">Crie um usuário <span class="muted fino">(ou use seu e-mail)</span>
+        <input type="text" id="c-email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ex.: maria.silva" required>
       </label>
       <label for="c-senha">Crie uma senha <span class="muted fino">(mínimo 6 letras ou números)</span>
         <input type="password" id="c-senha" autocomplete="new-password" required>
@@ -174,8 +174,8 @@
     <label for="p-nome">Meu nome
       <input type="text" id="p-nome" autocomplete="given-name" required>
     </label>
-    <label for="p-email">E-mail da conta
-      <input type="email" id="p-email" readonly>
+    <label for="p-email">Usuário da conta
+      <input type="text" id="p-email" readonly>
     </label>
     <div class="msg" id="msgPerfil" role="status"></div>
     <button class="btn primario" type="submit">Salvar nome</button>

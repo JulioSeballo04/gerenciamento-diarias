@@ -1,6 +1,18 @@
 import { firebaseConfig } from './firebase-config.js';
 
 const $ = id => document.getElementById(id);
+// Quem entra com usuário (sem @) ganha um e-mail interno, porque o Firebase só aceita e-mail.
+// O domínio .example é reservado: nunca recebe e-mail de verdade.
+const DOMINIO_USUARIO = 'usuarios.caderno.example';
+function paraEmail(v){
+  v = String(v||'').trim().toLowerCase();
+  if(v.includes('@')) return v;
+  if(!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(v)) throw Object.assign(new Error('usuario'), { code:'app/usuario-invalido' });
+  return v + '@' + DOMINIO_USUARIO;
+}
+const ehUsuario = email => String(email||'').endsWith('@' + DOMINIO_USUARIO);
+const paraExibir = email => ehUsuario(email) ? email.slice(0, -(DOMINIO_USUARIO.length + 1)) : (email || '');
+
 const CONFIGURADO = !!(firebaseConfig && firebaseConfig.apiKey && firebaseConfig.apiKey !== 'COLE_AQUI' && firebaseConfig.projectId);
 
 /* =========================================================
@@ -97,11 +109,13 @@ function erroGravacao(e){
 }
 
 const MSG_AUTH = {
-  'auth/invalid-credential': 'E-mail ou senha incorretos.',
-  'auth/wrong-password': 'E-mail ou senha incorretos.',
-  'auth/user-not-found': 'Não existe conta com esse e-mail. Toque em "Criar conta".',
+  'auth/invalid-credential': 'Usuário ou senha incorretos.',
+  'auth/wrong-password': 'Usuário ou senha incorretos.',
+  'auth/user-not-found': 'Não existe conta com esse usuário. Toque em "Criar conta".',
+  'app/usuario-invalido': 'O usuário deve ter de 3 a 40 letras sem acento, números, ponto, hífen ou sublinhado. Ex.: maria.silva',
+  'app/reset-usuario': 'Quem entra com usuário não recebe e-mail. Peça para quem configurou o app trocar a senha no Firebase.',
   'auth/invalid-email': 'Esse e-mail não parece certo. Confira se tem @ e ponto.',
-  'auth/email-already-in-use': 'Já existe uma conta com esse e-mail. Toque em "Entrar".',
+  'auth/email-already-in-use': 'Esse usuário ou e-mail já tem conta. Toque em "Entrar".',
   'auth/weak-password': 'A senha precisa ter pelo menos 6 letras ou números.',
   'auth/missing-password': 'Digite a senha.',
   'auth/network-request-failed': 'Sem internet. Conecte-se para entrar na conta.',
@@ -155,9 +169,9 @@ $('abaCriar').addEventListener('click', () => aba('criar'));
 $('formEntrar').addEventListener('submit', async ev => {
   ev.preventDefault();
   const email = $('e-email').value.trim(), senha = $('e-senha').value;
-  if(!email || !senha) return msgEm('msgEntrar', 'Preencha o e-mail e a senha.');
+  if(!email || !senha) return msgEm('msgEntrar', 'Preencha o usuário e a senha.');
   const b = $('btnEntrar'); b.disabled = true; msgEm('msgEntrar', '');
-  try{ await backend.entrar(email, senha); }
+  try{ await backend.entrar(paraEmail(email), senha); }
   catch(e){ msgEm('msgEntrar', msgAuth(e)); }
   finally{ b.disabled = false; }
 });
@@ -165,16 +179,17 @@ $('formCriar').addEventListener('submit', async ev => {
   ev.preventDefault();
   const nome = $('c-nome').value.trim(), email = $('c-email').value.trim(), senha = $('c-senha').value;
   if(!nome) return msgEm('msgCriar', 'Escreva como você quer ser chamada.');
-  if(!email || !senha) return msgEm('msgCriar', 'Preencha o e-mail e a senha.');
+  if(!email || !senha) return msgEm('msgCriar', 'Preencha o usuário e a senha.');
   const b = $('btnCriar'); b.disabled = true; msgEm('msgCriar', '');
-  try{ await backend.criar(nome.slice(0,40), email, senha); usuario && (usuario.nome = nome); mostrarNome(nome); }
+  try{ await backend.criar(nome.slice(0,40), paraEmail(email), senha); usuario && (usuario.nome = nome); mostrarNome(nome); }
   catch(e){ msgEm('msgCriar', msgAuth(e)); }
   finally{ b.disabled = false; }
 });
 $('btnEsqueci').addEventListener('click', async () => {
   const email = $('e-email').value.trim();
   if(!email) return msgEm('msgEntrar', 'Digite seu e-mail acima e toque de novo em "Esqueci minha senha".');
-  try{ await backend.trocarSenha(email); msgEm('msgEntrar', 'Enviamos um e-mail para '+email+' com o link para criar uma senha nova.', true); }
+  if(!email.includes('@')) return msgEm('msgEntrar', MSG_AUTH['app/reset-usuario']);
+  try{ await backend.trocarSenha(email.trim()); msgEm('msgEntrar', 'Enviamos um e-mail para '+email+' com o link para criar uma senha nova.', true); }
   catch(e){ msgEm('msgEntrar', msgAuth(e)); }
 });
 
@@ -187,7 +202,8 @@ function mostrarNome(nome){
   $('inicial').textContent = n === 'você' ? '♥' : n.charAt(0).toUpperCase();
 }
 $('btnPerfil').addEventListener('click', () => {
-  $('p-nome').value = usuario?.nome || ''; $('p-email').value = usuario?.email || '';
+  $('p-nome').value = usuario?.nome || ''; $('p-email').value = paraExibir(usuario?.email);
+  $('btnTrocarSenha').hidden = ehUsuario(usuario?.email);
   msgEm('msgPerfil', ''); $('perfil').showModal();
 });
 $('formPerfil').addEventListener('submit', async ev => {
@@ -383,7 +399,7 @@ function aoSair(){
   if(parar){ parar(); parar = null; }
   usuario = null; registros = [];
   $('e-senha').value = ''; $('c-senha').value = '';
-  msgEm('msgEntrar',''); msgEm('msgCriar','');
+  msgEm('msgEntrar',''); msgEm('msgCriar',''); aba('entrar');
   mostrar('telaEntrar');
 }
 

@@ -112,10 +112,16 @@ Abra o endereço do app no celular dela.
 - **iPhone (Safari):** toque em **Compartilhar** (o quadrado com a seta para cima) e depois em
   **Adicionar à Tela de Início**. O app mostra essa dica sozinho no iPhone.
 
-Depois, na tela de entrada, toque em **Criar conta**, coloque o nome dela, o e-mail e uma senha.
+Depois, na tela de entrada, toque em **Criar conta** e preencha o nome dela, um **usuário**
+(por exemplo `maria.silva`) ou um e-mail, e uma senha.
 Pronto: o ícone fica na tela inicial e o app abre em tela cheia.
 
-**Se ela esquecer a senha:** na tela de entrada, digite o e-mail e toque em **Esqueci minha senha**.
+**Usuário ou e-mail?** O usuário é mais fácil de lembrar. Por trás, o Firebase guarda o usuário como
+`usuario@usuarios.caderno.example`, um endereço que nunca recebe e-mail. Por isso, quem entra com usuário não consegue usar
+"Esqueci minha senha". Para trocar a senha nesse caso, vá no Firebase em **Authentication → Usuários**,
+clique nos três pontos ao lado da conta e escolha **Redefinir senha**.
+
+**Se ela esquecer a senha (conta com e-mail):** na tela de entrada, digite o e-mail e toque em **Esqueci minha senha**.
 Chega um e-mail com o link para criar outra.
 **Trocar de celular:** é só instalar no aparelho novo e entrar com o mesmo e-mail e senha. Os dados continuam lá.
 
