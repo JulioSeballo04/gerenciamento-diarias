@@ -1,6 +1,6 @@
 // Guarda os arquivos do app para abrir mesmo sem internet.
 // Os arquivos do app vêm sempre da internet quando há conexão; a versão abaixo só limpa caches antigos.
-const VERSAO = 'caderno-v7';
+const VERSAO = 'caderno-v8';
 const ARQUIVOS = [
   './', 'index.html', 'styles.css', 'app.js', 'firebase-config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'

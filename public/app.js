@@ -225,8 +225,8 @@ function itemRegistro(r, comData){
   info.append(el('span','local', r.local || 'Sem local'),
     el('span','sub', (comData ? dataCurta(r.data)+' · ' : '')+(r.tipo==='manicure'?'Manicure':'Diária')+(r.obs?' · '+r.obs:'')));
   const v = el('span','val num', money(r.valor));
-  if(st === 'agendado') v.appendChild(el('span','chip agendado','marcado'));
-  else if(st === 'nao_feito') v.appendChild(el('span','chip nao','não fiz'));
+  if(st === 'agendado') v.appendChild(el('span','chip agendado','agendado'));
+  else if(st === 'nao_feito') v.appendChild(el('span','chip nao','não realizado'));
   else if(!r.pago) v.appendChild(el('span','chip pend','a receber'));
   it.append(el('span','barra'), info, v);
   it.addEventListener('click', () => editar(r));
@@ -244,12 +244,12 @@ function render(){
   const c = $('contagem'); c.textContent = '';
   c.append(el('span','chip', nf+(nf===1?' diária':' diárias')), el('span','chip', nm+(nm===1?' manicure':' manicures')));
   const ag = doMesTodos().filter(r => status(r) === 'agendado');
-  if(ag.length) c.append(el('span','chip', ag.length+(ag.length===1?' marcado':' marcados')+' · '+money(soma(ag))+' previsto'));
+  if(ag.length) c.append(el('span','chip', ag.length+(ag.length===1?' agendado':' agendados')+' · '+money(soma(ag))+' previsto'));
 
   const lista = $('lista'); lista.textContent = '';
   if(!m.length){
     const e = el('div','vazio'); e.append(el('b', null, 'Nenhum trabalho em '+MESES[mes]+' ainda'),
-      document.createTextNode('Quando você confirmar ou registrar um trabalho feito, ele aparece aqui.'));
+      document.createTextNode('Os trabalhos confirmados como realizados aparecem aqui.'));
     lista.appendChild(e);
   } else {
     const porDia = {};
@@ -317,11 +317,11 @@ function renderAgenda(){
   const lst = (porDia[diaSel] || []).slice().sort((a,b) => (a.local||'').localeCompare(b.local||''));
   $('diaSelTitulo').textContent = (diaSel === h ? 'Hoje, ' : '') + dataCurta(diaSel);
   const box = $('diaSelLista'); box.textContent = '';
-  if(!lst.length) box.appendChild(el('div','vazio', diaSel < h ? 'Nenhum trabalho neste dia.' : 'Nada marcado para este dia.'));
+  if(!lst.length) box.appendChild(el('div','vazio', 'Nada na agenda neste dia.'));
   for(const r of lst) box.appendChild(itemRegistro(r));
 }
 $('btnMarcarDia').addEventListener('click', () => {
-  limpar(); $('f-data').value = diaSel; ajustarQuando();
+  limpar(); $('f-data').value = diaSel;
   $('form').scrollIntoView({ behavior:'smooth', block:'start' });
   $('f-local').focus({ preventScroll:true });
 });
@@ -352,9 +352,8 @@ function renderConfirmar(){
       return b;
     };
     bot.append(
-      op('✓ Fiz e recebi', 'sim', { status:'feito', pago:true }, 'Confirmado: '+money(r.valor)+' entrou no saldo.'),
-      op('Fiz, falta receber', 'meio', { status:'feito', pago:false }, 'Confirmado: '+money(r.valor)+' entrou como "a receber".'),
-      op('✗ Não fiz', 'nao', { status:'nao_feito', pago:false }, 'Marcado como não feito. Não entra no saldo.')
+      op('✓ Realizado', 'sim', { status:'feito', pago:true }, 'Confirmado: '+money(r.valor)+' entrou no saldo.'),
+      op('✗ Não realizado', 'nao', { status:'nao_feito', pago:false }, 'Marcado como não realizado. Não entra no saldo.')
     );
     item.append(topo, bot);
     box.appendChild(item);
@@ -412,39 +411,31 @@ function escolherCliente(c){
 $('f-local').addEventListener('input', renderClientes);
 
 /* ---------- formulário ---------- */
-// Data futura: só "Vou fazer". Data passada: só "Já fiz". Hoje: as duas.
-function ajustarQuando(){
-  const d = $('f-data').value, h = hoje();
-  const fiz = $('q-fiz'), vou = $('q-vou');
-  fiz.disabled = !!d && d > h; vou.disabled = !!d && d < h;
-  if(fiz.disabled) vou.checked = true;
-  if(vou.disabled) fiz.checked = true;
-  const marcando = vou.checked;
-  $('linhaPago').hidden = marcando;
-  $('salvar').textContent = editId ? 'Salvar alteração' : (marcando ? 'Marcar na agenda' : 'Registrar');
-}
-$('f-data').addEventListener('change', ajustarQuando);
-$('q-fiz').addEventListener('change', ajustarQuando);
-$('q-vou').addEventListener('change', ajustarQuando);
+// A situação só aparece ao editar: todo trabalho novo entra como agendado.
+const statusEscolhido = () => document.querySelector('input[name=status]:checked').value;
+function ajustarStatus(){ $('linhaPago').hidden = !editId || statusEscolhido() !== 'feito'; }
+for(const id of ['st-agendado','st-feito','st-nao']) $(id).addEventListener('change', ajustarStatus);
 
 function limpar(){
   editId = null; confirmaExcluir = false; verTodos = false;
-  $('formTitle').textContent = 'Novo trabalho'; $('salvar').textContent = 'Registrar';
+  $('formTitle').textContent = 'Adicionar na agenda'; $('salvar').textContent = 'Adicionar na agenda';
+  $('statusEdit').hidden = true;
   $('cancelar').hidden = true; $('excluir').hidden = true; $('excluir').textContent = 'Excluir';
   $('f-valor').value = ''; $('f-local').value = ''; $('f-obs').value = ''; $('f-pago').checked = true;
   const sel = ano+'-'+pad(mes+1);
   $('f-data').value = hoje().slice(0,7) === sel ? hoje() : sel+'-01';
-  $('q-fiz').checked = true; ajustarQuando();
+  $('st-agendado').checked = true; ajustarStatus();
 }
 function editar(r){
   editId = r.id; confirmaExcluir = false;
   $('formTitle').textContent = 'Editar trabalho'; $('salvar').textContent = 'Salvar alteração';
+  $('statusEdit').hidden = false;
   $('cancelar').hidden = false; $('excluir').hidden = false; $('excluir').textContent = 'Excluir';
   $('t-'+(r.tipo==='manicure'?'manicure':'faxina')).checked = true;
   $('f-data').value = r.data; $('f-valor').value = valorTexto(r.valor||0);
   $('f-local').value = r.local||''; $('f-obs').value = r.obs||''; $('f-pago').checked = !!r.pago;
-  (status(r) === 'agendado' ? $('q-vou') : $('q-fiz')).checked = true; ajustarQuando();
-  aviso(status(r) === 'nao_feito' ? 'Este trabalho está como "não fiz". Se salvar, ele volta a contar como feito ou marcado.' : ''); renderClientes();
+  $({ agendado:'st-agendado', feito:'st-feito', nao_feito:'st-nao' }[status(r)]).checked = true; ajustarStatus();
+  aviso(''); renderClientes();
   $('form').scrollIntoView({ behavior:'smooth', block:'center' });
 }
 $('form').addEventListener('submit', ev => {
@@ -457,16 +448,14 @@ $('form').addEventListener('submit', ev => {
     tipo: document.querySelector('input[name=tipo]:checked').value,
     local: $('f-local').value.trim().slice(0,120),
     obs: $('f-obs').value.trim().slice(0,300),
-    status: $('q-vou').checked ? 'agendado' : 'feito',
+    status: editId ? statusEscolhido() : 'agendado',
   };
   dados.pago = dados.status === 'feito' && $('f-pago').checked;
   const era = editId;
   backend.salvar(editId, dados);
   const [y,mo] = data.split('-').map(Number); ano = y; mes = mo-1;
   diaSel = data; limpar(); render();
-  aviso(era ? 'Alteração salva.' : dados.status === 'agendado'
-    ? 'Marcado para '+dataCurta(data)+'. No dia, o app pede para você confirmar.'
-    : 'Registrado: '+money(valor)+'.', true);
+  aviso(era ? 'Alteração salva.' : 'Adicionado na agenda: '+dataCurta(data)+'. No dia, é só confirmar se foi realizado.', true);
 });
 $('cancelar').addEventListener('click', () => { limpar(); aviso(''); renderClientes(); });
 $('excluir').addEventListener('click', () => {
