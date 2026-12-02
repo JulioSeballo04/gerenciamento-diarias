@@ -26,45 +26,27 @@
   <p class="muted">Abrindo…</p>
 </section>
 
-<!-- Entrar / criar conta -->
+<!-- Entrar -->
 <section id="telaEntrar" class="tela centro" hidden>
   <div class="entrar">
     <img src="icons/icon-192.png" alt="" class="entrar-icone" width="88" height="88">
     <div class="logo">Caderno de Ganhos</div>
     <p class="muted entrar-sub">Suas diárias e atendimentos de manicure, sempre na palma da mão.</p>
 
-    <div class="abas" role="tablist">
-      <button type="button" role="tab" id="abaEntrar" aria-selected="true">Entrar</button>
-      <button type="button" role="tab" id="abaCriar" aria-selected="false">Criar conta</button>
-    </div>
-
     <form id="formEntrar" class="cartao" novalidate>
-      <label for="e-email">Usuário ou e-mail
-        <input type="text" id="e-email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ex.: maria.silva" required>
+      <label for="e-email">Usuário
+        <input type="text" id="e-email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
       </label>
       <label for="e-senha">Senha
         <input type="password" id="e-senha" autocomplete="current-password" required>
       </label>
       <div class="msg" id="msgEntrar" role="status"></div>
       <button class="btn primario" type="submit" id="btnEntrar">Entrar</button>
-      <button class="link" type="button" id="btnEsqueci">Esqueci minha senha</button>
     </form>
+    <p class="muted fino entrar-sub">Esqueceu a senha? Peça para quem cuida do app trocar para você.</p>
 
-    <form id="formCriar" class="cartao" novalidate hidden>
-      <label for="c-nome">Como você quer ser chamada?
-        <input type="text" id="c-nome" autocomplete="given-name" placeholder="Ex.: Maria" required>
-      </label>
-      <label for="c-email">Crie um usuário <span class="muted fino">(ou use seu e-mail)</span>
-        <input type="text" id="c-email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ex.: maria.silva" required>
-      </label>
-      <label for="c-senha">Crie uma senha <span class="muted fino">(mínimo 6 letras ou números)</span>
-        <input type="password" id="c-senha" autocomplete="new-password" required>
-      </label>
-      <div class="msg" id="msgCriar" role="status"></div>
-      <button class="btn primario" type="submit" id="btnCriar">Criar minha conta</button>
-    </form>
 
-    <p class="aviso-demo" id="avisoDemo" hidden>Modo de demonstração: o Firebase ainda não foi configurado, então tudo fica salvo só neste aparelho.</p>
+    <p class="aviso-demo" id="avisoDemo" hidden>Modo de demonstração: o Firebase ainda não foi configurado. Entre com qualquer usuário e senha para testar; tudo fica salvo só neste aparelho.</p>
   </div>
 </section>
 
@@ -180,8 +162,19 @@
     <div class="msg" id="msgPerfil" role="status"></div>
     <button class="btn primario" type="submit">Salvar nome</button>
   </form>
+  <form id="formSenha" class="perfil-extra" novalidate>
+    <h2>Trocar senha</h2>
+    <input type="text" autocomplete="username" id="s-usuario" hidden>
+    <label for="s-atual">Senha atual
+      <input type="password" id="s-atual" autocomplete="current-password" required>
+    </label>
+    <label for="s-nova">Nova senha <span class="muted fino">(mínimo 6 caracteres)</span>
+      <input type="password" id="s-nova" autocomplete="new-password" required>
+    </label>
+    <div class="msg" id="msgSenha" role="status"></div>
+    <button class="btn contorno" type="submit" id="btnSenha">Trocar senha</button>
+  </form>
   <div class="perfil-extra">
-    <button class="btn contorno" type="button" id="btnTrocarSenha">Receber e-mail para trocar a senha</button>
     <button class="btn contorno perigo" type="button" id="btnSair">Sair da conta</button>
   </div>
 </dialog>

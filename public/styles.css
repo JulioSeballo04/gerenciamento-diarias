@@ -38,9 +38,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .entrar-icone{border-radius:24px;box-shadow:0 10px 30px -12px color-mix(in srgb,var(--accent) 60%,transparent)}
 .entrar-sub{text-align:center;margin:0 0 6px;max-width:32ch}
 .entrar .cartao{width:100%}
-.abas{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:var(--accent-soft);width:100%}
-.abas button{min-height:46px;border:0;border-radius:999px;background:transparent;font-weight:800;cursor:pointer;color:var(--accent-2)}
-.abas button[aria-selected=true]{background:var(--surface);color:var(--accent);box-shadow:0 2px 8px -4px color-mix(in srgb,var(--accent) 50%,transparent)}
 .link{background:none;border:0;color:var(--accent);font-weight:700;cursor:pointer;padding:8px;align-self:center;text-decoration:underline;text-underline-offset:3px}
 .aviso-demo{font-size:.85rem;color:var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:12px;text-align:center}
 
@@ -145,7 +142,7 @@ input:focus,textarea:focus{border-color:var(--accent);outline:none}
 .nota{font-size:.85rem;color:var(--muted);text-align:center;margin:0}
 
 /* perfil */
-dialog{border:0;border-radius:24px;padding:20px;width:min(440px,calc(100% - 32px));background:var(--surface);color:var(--ink);
+dialog{border:0;border-radius:24px;padding:20px;width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow-y:auto;background:var(--surface);color:var(--ink);
   box-shadow:0 30px 60px -20px rgba(60,20,45,.5)}
 dialog::backdrop{background:rgba(61,30,51,.45)}
 dialog[open]{display:flex;flex-direction:column;gap:16px}

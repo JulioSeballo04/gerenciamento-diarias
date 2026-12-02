@@ -1,7 +1,7 @@
 # Caderno de Ganhos: como colocar no ar
 
 App (PWA) para registrar diárias e atendimentos de manicure: dia, local ou cliente, valor, saldo do mês e saldo do ano.
-Cada pessoa tem a própria conta (e-mail e senha), e os dados ficam salvos na nuvem do Firebase.
+O acesso é por usuário e senha (a conta é criada no Firebase), e os dados ficam salvos na nuvem do Firebase.
 Ele também funciona sem internet: o que for registrado offline sobe sozinho quando a conexão voltar.
 
 Tudo isso cabe no plano gratuito do Firebase (Spark). Não precisa de cartão de crédito.
@@ -112,18 +112,38 @@ Abra o endereço do app no celular dela.
 - **iPhone (Safari):** toque em **Compartilhar** (o quadrado com a seta para cima) e depois em
   **Adicionar à Tela de Início**. O app mostra essa dica sozinho no iPhone.
 
-Depois, na tela de entrada, toque em **Criar conta** e preencha o nome dela, um **usuário**
-(por exemplo `maria.silva`) ou um e-mail, e uma senha.
 Pronto: o ícone fica na tela inicial e o app abre em tela cheia.
 
-**Usuário ou e-mail?** O usuário é mais fácil de lembrar. Por trás, o Firebase guarda o usuário como
-`usuario@usuarios.caderno.example`, um endereço que nunca recebe e-mail. Por isso, quem entra com usuário não consegue usar
-"Esqueci minha senha". Para trocar a senha nesse caso, vá no Firebase em **Authentication → Usuários**,
-clique nos três pontos ao lado da conta e escolha **Redefinir senha**.
+---
 
-**Se ela esquecer a senha (conta com e-mail):** na tela de entrada, digite o e-mail e toque em **Esqueci minha senha**.
-Chega um e-mail com o link para criar outra.
-**Trocar de celular:** é só instalar no aparelho novo e entrar com o mesmo e-mail e senha. Os dados continuam lá.
+## Passo 4: criar a conta da Silvana (só pelo Firebase)
+
+O app não tem a opção "Criar conta": a única conta é criada por você no console do Firebase.
+
+1. No Firebase, vá em **Authentication → Usuários → Adicionar usuário**.
+2. Preencha:
+   - **E-mail:** `silvana.seballo@usuarios.caderno.example`
+   - **Senha:** a senha combinada (mínimo 6 caracteres)
+3. Clique em **Adicionar usuário**.
+
+No app, ela entra digitando só **`silvana.seballo`** e a senha. O app completa o resto sozinho.
+O endereço `@usuarios.caderno.example` é interno: o domínio `.example` é reservado e nunca recebe e-mail.
+Na primeira vez, o app mostra "Olá, Silvana". Dá para mudar o nome em **Meu perfil** (o botão redondo no topo).
+
+### Impedir que outras pessoas criem conta
+
+Mesmo sem o botão no app, o Firebase aceita cadastros por fora se isso estiver ligado. Para bloquear:
+**Authentication → Configurações → Ações do usuário** → desmarque **Ativar criação (inscrição)** → **Salvar**.
+
+(Mesmo que alguém conseguisse criar uma conta, as regras do Firestore só deixam cada conta ver os próprios dados.)
+
+### Trocar a senha
+
+- **Ela sabe a senha atual:** no app, toque no botão redondo do topo → **Meu perfil** → **Trocar senha**.
+- **Ela esqueceu a senha:** em **Authentication → Usuários**, apague a conta `silvana.seballo@usuarios.caderno.example`
+  e crie de novo com o mesmo e-mail e uma senha nova. **Os registros não se perdem**, porque ficam guardados pelo
+  nome de usuário (`contas/silvana.seballo`), e não pelo ID interno da conta.
+  (O "Redefinir senha" do console não serve, porque ele envia um e-mail, e esse endereço interno não recebe e-mail.)
 
 ---
 
@@ -135,8 +155,8 @@ ou arraste a pasta de novo no Netlify). Assim os celulares baixam a versão nova
 
 ## Onde ficam os dados no Firebase
 
-`users/{id da pessoa}` guarda o perfil (nome e e-mail).
-`users/{id da pessoa}/atendimentos/{id}` guarda cada trabalho, com os campos
+`contas/{usuário}` guarda o perfil (nome).
+`contas/{usuário}/atendimentos/{id}` guarda cada trabalho, com os campos
 `data` (AAAA-MM-DD), `tipo` (`faxina` ou `manicure`), `local`, `valor` (em centavos: R$ 150,00 vira `15000`),
 `pago` (sim ou não) e `obs`.
 Dá para ver tudo no console do Firebase, em *Firestore Database → Dados*.

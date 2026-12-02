@@ -1,10 +1,5 @@
 # gerenciamento-diarias
 
-Caderno de Ganhos: um app instalável no celular (PWA) para registrar diárias e atendimentos de manicure,
-com dia, local ou cliente, valor, saldo do mês e saldo do ano.
+Aplicativo para celular feito para uma diarista que também trabalha como manicure acompanhar o próprio trabalho e o dinheiro que recebe.
 
-- Conta própria (e-mail e senha) com dados salvos na nuvem pelo Firebase
-- Funciona sem internet e envia os registros quando a conexão volta
-- Lista de clientes salvas, para escolher com um toque
-
-Passo a passo para configurar o Firebase, publicar e instalar no celular: [LEIA-ME.md](LEIA-ME.md).
+Nele, ela anota cada dia de trabalho: se foi diária ou manicure, o local ou cliente e quanto recebeu. O app soma tudo e mostra quanto ela ganhou no mês e no ano, quanto já entrou e quanto ainda falta receber. Assim ela sabe exatamente quanto ganhou, sem caderno de papel e sem fazer contas.

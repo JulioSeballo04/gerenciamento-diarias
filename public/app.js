@@ -31,22 +31,21 @@ async function backendFirebase(){
   const db = F.initializeFirestore(app, {
     localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() })
   });
-  let uid = null;
-  const col = () => F.collection(db, 'users', uid, 'atendimentos');
-  const perfilRef = () => F.doc(db, 'users', uid);
+  // Os dados ficam em contas/<usuário>: se a conta for recriada no Firebase com o mesmo usuário, nada se perde.
+  let chave = null;
+  const col = () => F.collection(db, 'contas', chave, 'atendimentos');
+  const perfilRef = () => F.doc(db, 'contas', chave);
 
   return {
     modo: 'nuvem',
-    onAuth(cb){ A.onAuthStateChanged(auth, u => { uid = u ? u.uid : null; cb(u ? { uid:u.uid, email:u.email, nome:u.displayName||'' } : null); }); },
+    onAuth(cb){ A.onAuthStateChanged(auth, u => { chave = u ? paraExibir(u.email) : null; cb(u ? { uid:u.uid, email:u.email, nome:u.displayName||'' } : null); }); },
     entrar: (email, senha) => A.signInWithEmailAndPassword(auth, email, senha),
-    async criar(nome, email, senha){
-      const cred = await A.createUserWithEmailAndPassword(auth, email, senha);
-      await A.updateProfile(cred.user, { displayName: nome });
-      uid = cred.user.uid;
-      await F.setDoc(perfilRef(), { nome, email, criadoEm: F.serverTimestamp() }, { merge:true });
-    },
     sair: () => A.signOut(auth),
-    trocarSenha: email => A.sendPasswordResetEmail(auth, email),
+    async trocarSenha(atual, nova){
+      const u = auth.currentUser;
+      await A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, atual));
+      await A.updatePassword(u, nova);
+    },
     async lerPerfil(){
       try{ const s = await F.getDoc(perfilRef()); return s.exists() ? s.data() : {}; }catch(e){ return {}; }
     },
@@ -79,17 +78,18 @@ function backendDemo(){
   return {
     modo: 'demo',
     onAuth(cb){ authCb = cb; cb(usuario(ler())); },
+    // Demonstração: o primeiro acesso cria a conta de teste no aparelho.
     async entrar(email, senha){
       const s = ler();
-      if(!s.conta || s.conta.email !== email.toLowerCase() || s.conta.senha !== senha) throw erro('auth/invalid-credential');
+      if(!s.conta) s.conta = { nome:'', email: email.toLowerCase(), senha };
+      if(s.conta.email !== email.toLowerCase() || s.conta.senha !== senha) throw erro('auth/invalid-credential');
       s.logado = true; gravar(s); authCb(usuario(s));
     },
-    async criar(nome, email, senha){
-      if(senha.length < 6) throw erro('auth/weak-password');
-      const s = ler(); s.conta = { nome, email: email.toLowerCase(), senha }; s.logado = true; gravar(s); authCb(usuario(s));
-    },
     async sair(){ const s = ler(); s.logado = false; gravar(s); authCb(null); },
-    async trocarSenha(){ throw erro('demo/sem-email'); },
+    async trocarSenha(atual, nova){
+      const s = ler(); if(!s.conta || s.conta.senha !== atual) throw erro('auth/invalid-credential');
+      s.conta.senha = nova; gravar(s);
+    },
     async lerPerfil(){ const s = ler(); return { nome: s.conta?.nome || '' }; },
     async salvarPerfil(nome){ const s = ler(); if(s.conta){ s.conta.nome = nome; gravar(s); } },
     assinar(cb){ dadosCb = cb; emitir(); return () => {}; },
@@ -111,16 +111,13 @@ function erroGravacao(e){
 const MSG_AUTH = {
   'auth/invalid-credential': 'Usuário ou senha incorretos.',
   'auth/wrong-password': 'Usuário ou senha incorretos.',
-  'auth/user-not-found': 'Não existe conta com esse usuário. Toque em "Criar conta".',
+  'auth/user-not-found': 'Não existe conta com esse usuário. Confira se digitou certo.',
   'app/usuario-invalido': 'O usuário deve ter de 3 a 40 letras sem acento, números, ponto, hífen ou sublinhado. Ex.: maria.silva',
-  'app/reset-usuario': 'Quem entra com usuário não recebe e-mail. Peça para quem configurou o app trocar a senha no Firebase.',
   'auth/invalid-email': 'Esse e-mail não parece certo. Confira se tem @ e ponto.',
-  'auth/email-already-in-use': 'Esse usuário ou e-mail já tem conta. Toque em "Entrar".',
   'auth/weak-password': 'A senha precisa ter pelo menos 6 letras ou números.',
   'auth/missing-password': 'Digite a senha.',
   'auth/network-request-failed': 'Sem internet. Conecte-se para entrar na conta.',
   'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos e tente de novo.',
-  'demo/sem-email': 'No modo de demonstração não há envio de e-mail.',
 };
 const msgAuth = e => MSG_AUTH[e && e.code] || 'Algo deu errado. Tente de novo.';
 
@@ -155,17 +152,8 @@ let ano, mes, editId = null, confirmaExcluir = false, verTodos = false;
 { const d = new Date(); ano = d.getFullYear(); mes = d.getMonth(); }
 
 /* =========================================================
-   Entrar / criar conta
+   Entrar (as contas são criadas no console do Firebase)
    ========================================================= */
-function aba(qual){
-  const criar = qual === 'criar';
-  $('abaEntrar').setAttribute('aria-selected', String(!criar));
-  $('abaCriar').setAttribute('aria-selected', String(criar));
-  $('formEntrar').hidden = criar; $('formCriar').hidden = !criar;
-}
-$('abaEntrar').addEventListener('click', () => aba('entrar'));
-$('abaCriar').addEventListener('click', () => aba('criar'));
-
 $('formEntrar').addEventListener('submit', async ev => {
   ev.preventDefault();
   const email = $('e-email').value.trim(), senha = $('e-senha').value;
@@ -175,35 +163,21 @@ $('formEntrar').addEventListener('submit', async ev => {
   catch(e){ msgEm('msgEntrar', msgAuth(e)); }
   finally{ b.disabled = false; }
 });
-$('formCriar').addEventListener('submit', async ev => {
-  ev.preventDefault();
-  const nome = $('c-nome').value.trim(), email = $('c-email').value.trim(), senha = $('c-senha').value;
-  if(!nome) return msgEm('msgCriar', 'Escreva como você quer ser chamada.');
-  if(!email || !senha) return msgEm('msgCriar', 'Preencha o usuário e a senha.');
-  const b = $('btnCriar'); b.disabled = true; msgEm('msgCriar', '');
-  try{ await backend.criar(nome.slice(0,40), paraEmail(email), senha); usuario && (usuario.nome = nome); mostrarNome(nome); }
-  catch(e){ msgEm('msgCriar', msgAuth(e)); }
-  finally{ b.disabled = false; }
-});
-$('btnEsqueci').addEventListener('click', async () => {
-  const email = $('e-email').value.trim();
-  if(!email) return msgEm('msgEntrar', 'Digite seu e-mail acima e toque de novo em "Esqueci minha senha".');
-  if(!email.includes('@')) return msgEm('msgEntrar', MSG_AUTH['app/reset-usuario']);
-  try{ await backend.trocarSenha(email.trim()); msgEm('msgEntrar', 'Enviamos um e-mail para '+email+' com o link para criar uma senha nova.', true); }
-  catch(e){ msgEm('msgEntrar', msgAuth(e)); }
-});
-
 /* =========================================================
    Perfil
    ========================================================= */
+function nomePadrao(email){
+  const p = paraExibir(email).split('@')[0].split(/[._-]/)[0] || '';
+  return p ? p.charAt(0).toUpperCase() + p.slice(1) : '';
+}
 function mostrarNome(nome){
   const n = (nome || '').trim() || 'você';
   $('nomeTopo').textContent = n;
   $('inicial').textContent = n === 'você' ? '♥' : n.charAt(0).toUpperCase();
 }
 $('btnPerfil').addEventListener('click', () => {
-  $('p-nome').value = usuario?.nome || ''; $('p-email').value = paraExibir(usuario?.email);
-  $('btnTrocarSenha').hidden = ehUsuario(usuario?.email);
+  $('p-nome').value = usuario?.nome || nomePadrao(usuario?.email); $('p-email').value = paraExibir(usuario?.email);
+  $('s-usuario').value = paraExibir(usuario?.email); $('s-atual').value = ''; $('s-nova').value = ''; msgEm('msgSenha', '');
   msgEm('msgPerfil', ''); $('perfil').showModal();
 });
 $('formPerfil').addEventListener('submit', async ev => {
@@ -213,9 +187,20 @@ $('formPerfil').addEventListener('submit', async ev => {
   await backend.salvarPerfil(nome);
   usuario.nome = nome; mostrarNome(nome); msgEm('msgPerfil', 'Nome salvo.', true);
 });
-$('btnTrocarSenha').addEventListener('click', async () => {
-  try{ await backend.trocarSenha(usuario.email); msgEm('msgPerfil', 'Enviamos o link para '+usuario.email+'.', true); }
-  catch(e){ msgEm('msgPerfil', msgAuth(e)); }
+$('formSenha').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const atual = $('s-atual').value, nova = $('s-nova').value;
+  if(!atual || !nova) return msgEm('msgSenha', 'Preencha a senha atual e a nova.');
+  if(nova.length < 6) return msgEm('msgSenha', 'A nova senha precisa ter pelo menos 6 caracteres.');
+  const b = $('btnSenha'); b.disabled = true;
+  try{
+    await backend.trocarSenha(atual, nova);
+    $('s-atual').value = ''; $('s-nova').value = '';
+    msgEm('msgSenha', 'Senha trocada. Use a nova senha da próxima vez que entrar.', true);
+  }catch(e){
+    const c = e && e.code;
+    msgEm('msgSenha', (c === 'auth/invalid-credential' || c === 'auth/wrong-password') ? 'A senha atual está errada.' : msgAuth(e));
+  }finally{ b.disabled = false; }
 });
 $('btnSair').addEventListener('click', async () => { $('perfil').close(); await backend.sair(); });
 
@@ -385,7 +370,7 @@ $('next').addEventListener('click', () => { mes++; if(mes > 11){ mes = 0; ano++;
    ========================================================= */
 async function aoEntrar(u){
   usuario = u; registros = [];
-  mostrarNome(u.nome); mostrar('telaApp'); limpar(); render();
+  mostrarNome(u.nome || nomePadrao(u.email)); mostrar('telaApp'); limpar(); render();
   $('status').textContent = backend.modo === 'nuvem' ? 'Carregando seus registros…' : 'Modo de demonstração: salvando só neste aparelho.';
   if(!u.nome){ backend.lerPerfil().then(p => { if(p.nome){ usuario.nome = p.nome; mostrarNome(p.nome); } }); }
   parar = backend.assinar((lista, doCache) => {
@@ -398,8 +383,8 @@ async function aoEntrar(u){
 function aoSair(){
   if(parar){ parar(); parar = null; }
   usuario = null; registros = [];
-  $('e-senha').value = ''; $('c-senha').value = '';
-  msgEm('msgEntrar',''); msgEm('msgCriar',''); aba('entrar');
+  $('e-senha').value = '';
+  msgEm('msgEntrar','');
   mostrar('telaEntrar');
 }
 
