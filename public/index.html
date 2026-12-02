@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caderno de Ganhos</title>
+<meta name="description" content="Registro de diárias e manicure, com saldo do mês e do ano.">
+<meta name="theme-color" content="#C2407A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Caderno">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Carregando -->
+<section id="telaCarregando" class="tela centro">
+  <div class="logo">Caderno de Ganhos</div>
+  <p class="muted">Abrindo…</p>
+</section>
+
+<!-- Entrar / criar conta -->
+<section id="telaEntrar" class="tela centro" hidden>
+  <div class="entrar">
+    <img src="icons/icon-192.png" alt="" class="entrar-icone" width="88" height="88">
+    <div class="logo">Caderno de Ganhos</div>
+    <p class="muted entrar-sub">Suas diárias e atendimentos de manicure, sempre na palma da mão.</p>
+
+    <div class="abas" role="tablist">
+      <button type="button" role="tab" id="abaEntrar" aria-selected="true">Entrar</button>
+      <button type="button" role="tab" id="abaCriar" aria-selected="false">Criar conta</button>
+    </div>
+
+    <form id="formEntrar" class="cartao" novalidate>
+      <label for="e-email">E-mail
+        <input type="email" id="e-email" autocomplete="email" inputmode="email" required>
+      </label>
+      <label for="e-senha">Senha
+        <input type="password" id="e-senha" autocomplete="current-password" required>
+      </label>
+      <div class="msg" id="msgEntrar" role="status"></div>
+      <button class="btn primario" type="submit" id="btnEntrar">Entrar</button>
+      <button class="link" type="button" id="btnEsqueci">Esqueci minha senha</button>
+    </form>
+
+    <form id="formCriar" class="cartao" novalidate hidden>
+      <label for="c-nome">Como você quer ser chamada?
+        <input type="text" id="c-nome" autocomplete="given-name" placeholder="Ex.: Maria" required>
+      </label>
+      <label for="c-email">E-mail
+        <input type="email" id="c-email" autocomplete="email" inputmode="email" required>
+      </label>
+      <label for="c-senha">Crie uma senha <span class="muted fino">(mínimo 6 letras ou números)</span>
+        <input type="password" id="c-senha" autocomplete="new-password" required>
+      </label>
+      <div class="msg" id="msgCriar" role="status"></div>
+      <button class="btn primario" type="submit" id="btnCriar">Criar minha conta</button>
+    </form>
+
+    <p class="aviso-demo" id="avisoDemo" hidden>Modo de demonstração: o Firebase ainda não foi configurado, então tudo fica salvo só neste aparelho.</p>
+  </div>
+</section>
+
+<!-- App -->
+<section id="telaApp" class="tela" hidden>
+  <div class="wrap">
+    <header class="topo">
+      <div class="saudacao">
+        <span class="muted">Olá,</span>
+        <span class="nome" id="nomeTopo">—</span>
+      </div>
+      <button type="button" class="avatar" id="btnPerfil" aria-label="Meu perfil"><span id="inicial">?</span></button>
+    </header>
+
+    <button type="button" class="instalar" id="btnInstalar" hidden>
+      <img src="icons/icon-192.png" alt="" width="36" height="36">
+      <span><b>Instalar o app no celular</b><br><span class="fino">Abre direto da tela inicial, como um aplicativo.</span></span>
+    </button>
+    <div class="instalar ios" id="dicaIos" hidden>
+      <span><b>Para instalar no iPhone:</b> toque em <b>Compartilhar</b> (quadrado com seta) e depois em <b>Adicionar à Tela de Início</b>.</span>
+      <button type="button" class="fechar" id="fecharIos" aria-label="Fechar dica">×</button>
+    </div>
+
+    <div class="mesnav">
+      <button class="redondo" id="prev" type="button" aria-label="Mês anterior">‹</button>
+      <div class="meslabel" id="monthLabel">—</div>
+      <button class="redondo" id="next" type="button" aria-label="Próximo mês">›</button>
+    </div>
+
+    <section class="saldo" aria-label="Saldo do mês">
+      <div>
+        <div class="eyebrow" id="saldoLabel">Saldo do mês</div>
+        <div class="grande num" id="saldoMes">R$ 0,00</div>
+      </div>
+      <div class="linha2">
+        <div><span>Já recebido</span><b class="num" id="recebido">R$ 0,00</b></div>
+        <div><span>Falta receber</span><b class="num" id="pendente">R$ 0,00</b></div>
+      </div>
+      <div class="chips" id="contagem"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="formTitle">
+      <h2 id="formTitle">Novo trabalho</h2>
+      <form id="form" novalidate>
+        <div class="tipo" role="radiogroup" aria-label="Tipo de serviço">
+          <input type="radio" name="tipo" id="t-faxina" value="faxina" checked>
+          <label for="t-faxina"><span class="dot"></span>Diária / faxina</label>
+          <input type="radio" name="tipo" id="t-manicure" value="manicure">
+          <label for="t-manicure"><span class="dot"></span>Manicure</label>
+        </div>
+        <div class="grid2">
+          <label for="f-data">Dia
+            <input type="date" id="f-data" required>
+          </label>
+          <label for="f-valor">Valor (R$)
+            <input type="text" id="f-valor" inputmode="decimal" placeholder="150,00" autocomplete="off">
+          </label>
+        </div>
+        <label for="f-local">Local ou cliente
+          <input type="text" id="f-local" placeholder="Ex.: Casa da Dona Lúcia" autocomplete="off">
+        </label>
+        <div class="clientes" id="clientes" hidden>
+          <span class="lbl" id="cliLbl">Toque para escolher uma cliente já salva</span>
+          <div class="clist" id="clist"></div>
+        </div>
+        <label for="f-obs">Observação <span class="muted fino">(opcional)</span>
+          <textarea id="f-obs" placeholder="Ex.: pé e mão, passou roupa"></textarea>
+        </label>
+        <label class="check" for="f-pago"><input type="checkbox" id="f-pago" checked>Já recebi o pagamento</label>
+        <div class="msg" id="msg" role="status"></div>
+        <div class="acoes">
+          <button class="btn primario" id="salvar" type="submit">Registrar</button>
+          <button class="btn contorno" id="cancelar" type="button" hidden>Cancelar</button>
+          <button class="btn contorno perigo" id="excluir" type="button" hidden>Excluir</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="cartao" aria-labelledby="listTitle">
+      <h2 id="listTitle">Trabalhos do mês</h2>
+      <div class="lista" id="lista"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="anoTitle">
+      <div class="anohead">
+        <h2 id="anoTitle">Saldo do ano</h2>
+        <div class="anotot num" id="saldoAno">R$ 0,00</div>
+      </div>
+      <div class="ano" id="ano" aria-label="Ganhos por mês"></div>
+      <div class="anostats">
+        <div><span>Diárias</span><b class="num" id="yFax">R$ 0,00</b></div>
+        <div><span>Manicure</span><b class="num" id="yMan">R$ 0,00</b></div>
+        <div><span>Média/mês</span><b class="num" id="yMed">R$ 0,00</b></div>
+      </div>
+    </section>
+    <p class="nota" id="status"></p>
+  </div>
+</section>
+
+<!-- Perfil -->
+<dialog id="perfil" aria-labelledby="perfilTitulo">
+  <form method="dialog" class="perfil-cab">
+    <h2 id="perfilTitulo">Meu perfil</h2>
+    <button class="fechar" value="fechar" aria-label="Fechar">×</button>
+  </form>
+  <form id="formPerfil" novalidate>
+    <label for="p-nome">Meu nome
+      <input type="text" id="p-nome" autocomplete="given-name" required>
+    </label>
+    <label for="p-email">E-mail da conta
+      <input type="email" id="p-email" readonly>
+    </label>
+    <div class="msg" id="msgPerfil" role="status"></div>
+    <button class="btn primario" type="submit">Salvar nome</button>
+  </form>
+  <div class="perfil-extra">
+    <button class="btn contorno" type="button" id="btnTrocarSenha">Receber e-mail para trocar a senha</button>
+    <button class="btn contorno perigo" type="button" id="btnSair">Sair da conta</button>
+  </div>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Cada pessoa só lê e grava os próprios dados: users/{seu id}/...
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+      match /atendimentos/{id} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.valor is int && request.resource.data.valor > 0
+          && request.resource.data.data is string
+          && request.resource.data.tipo in ['faxina', 'manicure'];
+      }
+    }
+  }
+}
