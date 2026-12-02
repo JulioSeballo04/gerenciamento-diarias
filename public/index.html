@@ -88,6 +88,33 @@
       <div class="chips" id="contagem"></div>
     </section>
 
+    <section class="cartao confirmar" id="confirmar" hidden aria-labelledby="confTitulo">
+      <div class="conf-cab">
+        <span class="sino" aria-hidden="true">🔔</span>
+        <div>
+          <h2 id="confTitulo">Confirme seus trabalhos</h2>
+          <p class="muted fino" id="confSub">Eles só entram no saldo depois de confirmados.</p>
+        </div>
+      </div>
+      <div class="conf-lista" id="confLista"></div>
+    </section>
+
+    <section class="cartao" aria-labelledby="agendaTitulo">
+      <h2 id="agendaTitulo">Agenda</h2>
+      <div class="cal-sem" aria-hidden="true"><span>dom</span><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span></div>
+      <div class="cal" id="cal" role="grid" aria-label="Dias do mês"></div>
+      <div class="cal-leg" aria-hidden="true">
+        <span><i class="pt feito faxina"></i>Feito</span>
+        <span><i class="pt agendado faxina"></i>Marcado</span>
+        <span><i class="pt nao"></i>Não fiz</span>
+      </div>
+      <div class="dia-sel" id="diaSel">
+        <h3 id="diaSelTitulo">—</h3>
+        <div class="lista" id="diaSelLista"></div>
+        <button class="btn contorno" type="button" id="btnMarcarDia">+ Marcar trabalho neste dia</button>
+      </div>
+    </section>
+
     <section class="cartao" aria-labelledby="formTitle">
       <h2 id="formTitle">Novo trabalho</h2>
       <form id="form" novalidate>
@@ -105,6 +132,12 @@
             <input type="text" id="f-valor" inputmode="decimal" placeholder="150,00" autocomplete="off">
           </label>
         </div>
+        <div class="quando" role="radiogroup" aria-label="Situação do trabalho">
+          <input type="radio" name="quando" id="q-fiz" value="fiz" checked>
+          <label for="q-fiz">✓ Já fiz</label>
+          <input type="radio" name="quando" id="q-vou" value="vou">
+          <label for="q-vou">🗓 Vou fazer</label>
+        </div>
         <label for="f-local">Local ou cliente
           <input type="text" id="f-local" placeholder="Ex.: Casa da Dona Lúcia" autocomplete="off">
         </label>
@@ -115,7 +148,7 @@
         <label for="f-obs">Observação <span class="muted fino">(opcional)</span>
           <textarea id="f-obs" placeholder="Ex.: pé e mão, passou roupa"></textarea>
         </label>
-        <label class="check" for="f-pago"><input type="checkbox" id="f-pago" checked>Já recebi o pagamento</label>
+        <label class="check" for="f-pago" id="linhaPago"><input type="checkbox" id="f-pago" checked>Já recebi o pagamento</label>
         <div class="msg" id="msg" role="status"></div>
         <div class="acoes">
           <button class="btn primario" id="salvar" type="submit">Registrar</button>

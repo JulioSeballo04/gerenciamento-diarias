@@ -207,9 +207,31 @@ $('btnSair').addEventListener('click', async () => { $('perfil').close(); await 
 /* =========================================================
    Painel
    ========================================================= */
-const doMes = () => registros.filter(r => r.data && r.data.slice(0,7) === ano+'-'+pad(mes+1));
-const doAno = () => registros.filter(r => r.data && r.data.slice(0,4) === String(ano));
+// status: 'agendado' (vou fazer), 'feito' ou 'nao_feito'. Registros antigos sem status contam como feitos.
+const status = r => r.status || 'feito';
+const feito = r => status(r) === 'feito';
+const doMesTodos = () => registros.filter(r => r.data && r.data.slice(0,7) === ano+'-'+pad(mes+1));
+const doMes = () => doMesTodos().filter(feito);
+const doAno = () => registros.filter(r => feito(r) && r.data && r.data.slice(0,4) === String(ano));
 const soma = l => l.reduce((s,r) => s + (r.valor||0), 0);
+const dataCurta = d => { const [y,mo,dd] = d.split('-').map(Number); return DIAS[new Date(y,mo-1,dd).getDay()]+', '+pad(dd)+'/'+pad(mo); };
+let diaSel = null;
+
+function itemRegistro(r, comData){
+  const st = status(r);
+  const it = el('button', 'item '+(r.tipo==='manicure'?'manicure':'faxina')+' status-'+(st==='nao_feito'?'nao':st)); it.type = 'button';
+  it.setAttribute('aria-label', 'Editar '+(r.local||'registro'));
+  const info = el('span','info');
+  info.append(el('span','local', r.local || 'Sem local'),
+    el('span','sub', (comData ? dataCurta(r.data)+' · ' : '')+(r.tipo==='manicure'?'Manicure':'Diária')+(r.obs?' · '+r.obs:'')));
+  const v = el('span','val num', money(r.valor));
+  if(st === 'agendado') v.appendChild(el('span','chip agendado','marcado'));
+  else if(st === 'nao_feito') v.appendChild(el('span','chip nao','não fiz'));
+  else if(!r.pago) v.appendChild(el('span','chip pend','a receber'));
+  it.append(el('span','barra'), info, v);
+  it.addEventListener('click', () => editar(r));
+  return it;
+}
 
 function render(){
   $('monthLabel').textContent = MESES[mes].charAt(0).toUpperCase()+MESES[mes].slice(1)+' de '+ano;
@@ -221,11 +243,13 @@ function render(){
   const nf = m.filter(r => r.tipo !== 'manicure').length, nm = m.length - nf;
   const c = $('contagem'); c.textContent = '';
   c.append(el('span','chip', nf+(nf===1?' diária':' diárias')), el('span','chip', nm+(nm===1?' manicure':' manicures')));
+  const ag = doMesTodos().filter(r => status(r) === 'agendado');
+  if(ag.length) c.append(el('span','chip', ag.length+(ag.length===1?' marcado':' marcados')+' · '+money(soma(ag))+' previsto'));
 
   const lista = $('lista'); lista.textContent = '';
   if(!m.length){
     const e = el('div','vazio'); e.append(el('b', null, 'Nenhum trabalho em '+MESES[mes]+' ainda'),
-      document.createTextNode('Preencha o formulário acima e toque em Registrar.'));
+      document.createTextNode('Quando você confirmar ou registrar um trabalho feito, ele aparece aqui.'));
     lista.appendChild(e);
   } else {
     const porDia = {};
@@ -235,17 +259,7 @@ function render(){
       const h = el('div','dia');
       h.append(el('span', null, DIAS[new Date(y,mo-1,d).getDay()]+', '+pad(d)+'/'+pad(mo)), el('span','num', money(soma(porDia[dia]))));
       lista.appendChild(h);
-      for(const r of porDia[dia]){
-        const it = el('button', 'item '+(r.tipo==='manicure'?'manicure':'faxina')); it.type = 'button';
-        it.setAttribute('aria-label', 'Editar '+(r.local||'registro'));
-        const info = el('span','info');
-        info.append(el('span','local', r.local || 'Sem local'), el('span','sub', (r.tipo==='manicure'?'Manicure':'Diária')+(r.obs?' · '+r.obs:'')));
-        const v = el('span','val num', money(r.valor));
-        if(!r.pago) v.appendChild(el('span','chip pend','a receber'));
-        it.append(el('span','barra'), info, v);
-        it.addEventListener('click', () => editar(r));
-        lista.appendChild(it);
-      }
+      for(const r of porDia[dia]) lista.appendChild(itemRegistro(r));
     }
   }
 
@@ -268,7 +282,85 @@ function render(){
   const ate = ano === new Date().getFullYear() ? new Date().getMonth()+1 : 12;
   $('yMed').textContent = money(Math.round(soma(a)/Math.max(ate,1)));
   renderClientes();
+  renderAgenda();
+  renderConfirmar();
 }
+
+/* ---------- agenda (calendário) ---------- */
+function renderAgenda(){
+  const cal = $('cal'); cal.textContent = '';
+  const primeiro = new Date(ano, mes, 1).getDay();
+  const dias = new Date(ano, mes+1, 0).getDate();
+  const h = hoje(), pre = ano+'-'+pad(mes+1)+'-';
+  if(!diaSel || diaSel.slice(0,7) !== ano+'-'+pad(mes+1)) diaSel = h.slice(0,7) === pre.slice(0,7) ? h : pre+'01';
+  const porDia = {};
+  for(const r of doMesTodos()) (porDia[r.data] ||= []).push(r);
+  for(let i = 0; i < primeiro; i++){ const v = el('span','vazio-cel'); cal.appendChild(v); }
+  for(let d = 1; d <= dias; d++){
+    const data = pre+pad(d), lst = porDia[data] || [];
+    const pend = lst.some(r => status(r) === 'agendado' && data <= h);
+    const b = el('button', (data===h?'hoje ':'')+(data===diaSel?'sel ':'')+(pend?'pend':'')); b.type = 'button';
+    b.setAttribute('aria-label', d+' de '+MESES[mes]+(lst.length ? ', '+lst.length+(lst.length===1?' trabalho':' trabalhos') : ''));
+    b.appendChild(el('b', null, String(d)));
+    if(lst.length){
+      const pts = el('span','pts');
+      for(const r of lst.slice(0,4)){
+        const st = status(r);
+        pts.appendChild(el('i', 'pt '+(st==='nao_feito' ? 'nao' : st)+' '+(r.tipo==='manicure'?'manicure':'faxina')));
+      }
+      b.appendChild(pts);
+    }
+    b.addEventListener('click', () => { diaSel = data; renderAgenda(); });
+    cal.appendChild(b);
+  }
+  // trabalhos do dia escolhido
+  const lst = (porDia[diaSel] || []).slice().sort((a,b) => (a.local||'').localeCompare(b.local||''));
+  $('diaSelTitulo').textContent = (diaSel === h ? 'Hoje, ' : '') + dataCurta(diaSel);
+  const box = $('diaSelLista'); box.textContent = '';
+  if(!lst.length) box.appendChild(el('div','vazio', diaSel < h ? 'Nenhum trabalho neste dia.' : 'Nada marcado para este dia.'));
+  for(const r of lst) box.appendChild(itemRegistro(r));
+}
+$('btnMarcarDia').addEventListener('click', () => {
+  limpar(); $('f-data').value = diaSel; ajustarQuando();
+  $('form').scrollIntoView({ behavior:'smooth', block:'start' });
+  $('f-local').focus({ preventScroll:true });
+});
+
+/* ---------- confirmações ("notificação") ---------- */
+const pendentes = () => registros.filter(r => status(r) === 'agendado' && r.data && r.data <= hoje()).sort((a,b) => a.data.localeCompare(b.data));
+function renderConfirmar(){
+  const pend = pendentes();
+  $('confirmar').hidden = !pend.length;
+  try{ pend.length ? navigator.setAppBadge?.(pend.length) : navigator.clearAppBadge?.(); }catch(e){}
+  if(!pend.length) return;
+  $('confTitulo').textContent = pend.length === 1 ? 'Confirme seu trabalho' : 'Confirme seus '+pend.length+' trabalhos';
+  const box = $('confLista'); box.textContent = '';
+  for(const r of pend){
+    const item = el('div','conf-item');
+    const topo = el('div','conf-topo'), info = el('span','info');
+    info.append(el('span','local', r.local || 'Sem local'),
+      el('span','sub', (r.data === hoje() ? 'Hoje' : dataCurta(r.data))+' · '+(r.tipo==='manicure'?'Manicure':'Diária')));
+    topo.append(info, el('span','val num', money(r.valor)));
+    const bot = el('div','conf-bot');
+    const op = (txt, cls, mud, msg) => {
+      const b = el('button', cls, txt); b.type = 'button';
+      b.addEventListener('click', () => {
+        const { id, ...dados } = r;
+        backend.salvar(id, { ...dados, ...mud });
+        aviso(msg, true);
+      });
+      return b;
+    };
+    bot.append(
+      op('✓ Fiz e recebi', 'sim', { status:'feito', pago:true }, 'Confirmado: '+money(r.valor)+' entrou no saldo.'),
+      op('Fiz, falta receber', 'meio', { status:'feito', pago:false }, 'Confirmado: '+money(r.valor)+' entrou como "a receber".'),
+      op('✗ Não fiz', 'nao', { status:'nao_feito', pago:false }, 'Marcado como não feito. Não entra no saldo.')
+    );
+    item.append(topo, bot);
+    box.appendChild(item);
+  }
+}
+
 
 /* ---------- clientes salvos ---------- */
 function clientes(){
@@ -320,6 +412,21 @@ function escolherCliente(c){
 $('f-local').addEventListener('input', renderClientes);
 
 /* ---------- formulário ---------- */
+// Data futura: só "Vou fazer". Data passada: só "Já fiz". Hoje: as duas.
+function ajustarQuando(){
+  const d = $('f-data').value, h = hoje();
+  const fiz = $('q-fiz'), vou = $('q-vou');
+  fiz.disabled = !!d && d > h; vou.disabled = !!d && d < h;
+  if(fiz.disabled) vou.checked = true;
+  if(vou.disabled) fiz.checked = true;
+  const marcando = vou.checked;
+  $('linhaPago').hidden = marcando;
+  $('salvar').textContent = editId ? 'Salvar alteração' : (marcando ? 'Marcar na agenda' : 'Registrar');
+}
+$('f-data').addEventListener('change', ajustarQuando);
+$('q-fiz').addEventListener('change', ajustarQuando);
+$('q-vou').addEventListener('change', ajustarQuando);
+
 function limpar(){
   editId = null; confirmaExcluir = false; verTodos = false;
   $('formTitle').textContent = 'Novo trabalho'; $('salvar').textContent = 'Registrar';
@@ -327,6 +434,7 @@ function limpar(){
   $('f-valor').value = ''; $('f-local').value = ''; $('f-obs').value = ''; $('f-pago').checked = true;
   const sel = ano+'-'+pad(mes+1);
   $('f-data').value = hoje().slice(0,7) === sel ? hoje() : sel+'-01';
+  $('q-fiz').checked = true; ajustarQuando();
 }
 function editar(r){
   editId = r.id; confirmaExcluir = false;
@@ -335,7 +443,8 @@ function editar(r){
   $('t-'+(r.tipo==='manicure'?'manicure':'faxina')).checked = true;
   $('f-data').value = r.data; $('f-valor').value = valorTexto(r.valor||0);
   $('f-local').value = r.local||''; $('f-obs').value = r.obs||''; $('f-pago').checked = !!r.pago;
-  aviso(''); renderClientes();
+  (status(r) === 'agendado' ? $('q-vou') : $('q-fiz')).checked = true; ajustarQuando();
+  aviso(status(r) === 'nao_feito' ? 'Este trabalho está como "não fiz". Se salvar, ele volta a contar como feito ou marcado.' : ''); renderClientes();
   $('form').scrollIntoView({ behavior:'smooth', block:'center' });
 }
 $('form').addEventListener('submit', ev => {
@@ -348,13 +457,16 @@ $('form').addEventListener('submit', ev => {
     tipo: document.querySelector('input[name=tipo]:checked').value,
     local: $('f-local').value.trim().slice(0,120),
     obs: $('f-obs').value.trim().slice(0,300),
-    pago: $('f-pago').checked,
+    status: $('q-vou').checked ? 'agendado' : 'feito',
   };
+  dados.pago = dados.status === 'feito' && $('f-pago').checked;
   const era = editId;
   backend.salvar(editId, dados);
   const [y,mo] = data.split('-').map(Number); ano = y; mes = mo-1;
-  limpar(); render();
-  aviso(era ? 'Alteração salva.' : 'Registrado: '+money(valor)+'.', true);
+  diaSel = data; limpar(); render();
+  aviso(era ? 'Alteração salva.' : dados.status === 'agendado'
+    ? 'Marcado para '+dataCurta(data)+'. No dia, o app pede para você confirmar.'
+    : 'Registrado: '+money(valor)+'.', true);
 });
 $('cancelar').addEventListener('click', () => { limpar(); aviso(''); renderClientes(); });
 $('excluir').addEventListener('click', () => {

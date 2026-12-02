@@ -149,3 +149,56 @@ dialog[open]{display:flex;flex-direction:column;gap:16px}
 .perfil-cab{flex-direction:row;align-items:center;justify-content:space-between}
 .perfil-extra{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:16px}
 @media (prefers-reduced-motion:no-preference){.ybar i{transition:height .3s ease}}
+
+/* confirmações */
+.confirmar{border:2px solid var(--accent);background:linear-gradient(180deg,var(--accent-soft),var(--surface) 70%)}
+.conf-cab{display:flex;gap:12px;align-items:flex-start}
+.conf-cab p{margin:2px 0 0}
+.sino{font-size:1.6rem;line-height:1}
+.conf-lista{display:flex;flex-direction:column;gap:10px}
+.conf-item{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.conf-topo{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.conf-topo .info{min-width:0;display:flex;flex-direction:column}
+.conf-topo .local{font-weight:800;overflow-wrap:anywhere}
+.conf-topo .sub{font-size:.85rem;color:var(--muted)}
+.conf-topo .val{font-weight:800;white-space:nowrap}
+.conf-bot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.conf-bot button{min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:800;font-size:.86rem;cursor:pointer;padding:4px 6px;line-height:1.15}
+.conf-bot .sim{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.conf-bot .meio{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+.conf-bot .nao{color:var(--muted)}
+
+/* agenda */
+.cal-sem,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-sem span{text-align:center;font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cal button{min-height:50px;border-radius:12px;border:1.5px solid transparent;background:var(--bg);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:6px 2px;min-width:0}
+.cal button b{font-size:.95rem;font-weight:700;font-variant-numeric:tabular-nums}
+.cal .vazio-cel{visibility:hidden}
+.cal .hoje{border-color:var(--accent)}
+.cal .hoje b{color:var(--accent)}
+.cal .sel{background:var(--accent-soft);border-color:var(--accent)}
+.cal .pend b{color:var(--warn)}
+.pts{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;max-width:100%}
+.pt{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.pt.feito.faxina{background:var(--faxina)}
+.pt.feito.manicure{background:var(--manicure)}
+.pt.agendado{border:2px solid var(--faxina);background:transparent}
+.pt.agendado.manicure{border-color:var(--manicure)}
+.pt.nao{background:var(--line)}
+.cal-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.cal-leg span{display:inline-flex;align-items:center;gap:6px}
+.dia-sel{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.dia-sel h3{margin:0;font-family:var(--display);font-size:1.05rem;text-transform:none}
+.chip.agendado{background:var(--faxina-soft);color:var(--faxina)}
+.chip.nao{background:var(--line);color:var(--muted)}
+.item.status-nao{opacity:.6}
+.item.status-nao .local{text-decoration:line-through}
+.item.status-agendado .barra{background:transparent!important;border:2px dashed var(--muted)}
+
+/* já fiz / vou fazer */
+.quando{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:var(--accent-soft)}
+.quando input{position:absolute;opacity:0;pointer-events:none}
+.quando label{flex-direction:row;justify-content:center;align-items:center;min-height:46px;border-radius:999px;cursor:pointer;font-weight:800;color:var(--accent-2)}
+.quando input:checked+label{background:var(--surface);color:var(--accent);box-shadow:0 2px 8px -4px var(--accent)}
+.quando input:disabled+label{opacity:.4;cursor:not-allowed}
+.quando input:focus-visible+label{outline:3px solid var(--accent);outline-offset:2px}
