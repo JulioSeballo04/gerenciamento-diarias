@@ -1,11 +1,10 @@
-// Cole aqui a configuração do seu projeto Firebase
-// (Console do Firebase → Configurações do projeto → Seus apps → App da Web → "firebaseConfig").
-// Enquanto estiver com "COLE_AQUI", o app abre em modo de demonstração e salva só no aparelho.
+// Configuração do projeto Firebase "gerenciamento-diarias".
+// Estes valores não são secretos: só identificam o projeto. Quem protege os dados são as regras do Firestore.
 export const firebaseConfig = {
-  apiKey: "COLE_AQUI",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyA2bxHMubUsyPgwt2TSofI-_Y91Ra1BGO0",
+  authDomain: "gerenciamento-diarias.firebaseapp.com",
+  projectId: "gerenciamento-diarias",
+  storageBucket: "gerenciamento-diarias.firebasestorage.app",
+  messagingSenderId: "186306012254",
+  appId: "1:186306012254:web:743032ffccf40566a480cf"
 };
