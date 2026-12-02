@@ -404,7 +404,14 @@ function aoSair(){
    PWA: instalação e funcionamento offline
    ========================================================= */
 if('serviceWorker' in navigator){
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
+  // Quando uma versão nova do app é publicada, recarrega uma vez para usá-la.
+  const tinhaVersao = !!navigator.serviceWorker.controller;
+  let recarregou = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if(!tinhaVersao || recarregou) return;
+    recarregou = true; location.reload();
+  });
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(e => console.warn('SW', e)));
 }
 const instalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let pedidoInstalar = null;

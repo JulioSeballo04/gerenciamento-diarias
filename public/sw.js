@@ -1,6 +1,6 @@
 // Guarda os arquivos do app para abrir mesmo sem internet.
-// Ao mudar qualquer arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'caderno-v5';
+// Os arquivos do app vêm sempre da internet quando há conexão; a versão abaixo só limpa caches antigos.
+const VERSAO = 'caderno-v6';
 const ARQUIVOS = [
   './', 'index.html', 'styles.css', 'app.js', 'firebase-config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
@@ -28,15 +28,18 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if(!podeGuardar(url)) return; // login e banco de dados vão direto para o Firebase
 
-  if(req.mode === 'navigate'){
-    // Página: tenta a internet primeiro para pegar atualizações; sem internet, usa a cópia guardada.
+  if(url.origin === self.location.origin){
+    // Arquivos do próprio app: tenta a internet primeiro (pega sempre a versão nova);
+    // sem internet, usa a cópia guardada.
+    const chave = req.mode === 'navigate' ? 'index.html' : req;
     e.respondWith(
-      fetch(req).then(r => { const copia = r.clone(); caches.open(VERSAO).then(c => c.put('index.html', copia)); return r; })
-        .catch(() => caches.match('index.html'))
+      fetch(req, { cache: 'no-cache' })
+        .then(r => { if(r.ok){ const copia = r.clone(); caches.open(VERSAO).then(c => c.put(chave, copia)); } return r; })
+        .catch(() => caches.match(chave).then(g => g || caches.match('index.html')))
     );
     return;
   }
-  // Demais arquivos: responde com a cópia guardada e atualiza em segundo plano.
+  // Firebase e fontes (não mudam): responde com a cópia guardada e atualiza em segundo plano.
   e.respondWith(
     caches.open(VERSAO).then(async c => {
       const guardado = await c.match(req);
